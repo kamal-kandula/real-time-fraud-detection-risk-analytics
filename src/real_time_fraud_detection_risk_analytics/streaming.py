@@ -6,15 +6,6 @@ import os
 from datetime import datetime, timezone
 from typing import Any
 
-from pyspark.sql import SparkSession, functions as F, types as T
-
-SCHEMA = T.StructType([
-    T.StructField("transaction_id", T.StringType(), False),
-    T.StructField("amount", T.DoubleType(), True),
-    T.StructField("transactions_last_hour", T.IntegerType(), True),
-    T.StructField("country_match", T.BooleanType(), True),
-    T.StructField("account_id", T.StringType(), True),
-])
 
 
 def score_batch(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -85,13 +76,24 @@ def persist_postgres(scored: list[dict[str, Any]]) -> None:
 
 
 def main() -> None:
+    try:
+        from pyspark.sql import SparkSession, functions as F, types as T
+    except ImportError as exc:
+        raise RuntimeError("Streaming requires pip install -e '.[streaming]'") from exc
+    schema = T.StructType([
+        T.StructField("transaction_id", T.StringType(), False),
+        T.StructField("amount", T.DoubleType(), True),
+        T.StructField("transactions_last_hour", T.IntegerType(), True),
+        T.StructField("country_match", T.BooleanType(), True),
+        T.StructField("account_id", T.StringType(), True),
+    ])
     spark = SparkSession.builder.appName("kafka-fraud-risk-stream").getOrCreate()
     source = spark.readStream.format("kafka") \
         .option("kafka.bootstrap.servers", os.environ["KAFKA_BOOTSTRAP_SERVERS"]) \
         .option("subscribe", os.environ.get("KAFKA_TOPIC", "transactions")) \
         .option("startingOffsets", os.environ.get("KAFKA_STARTING_OFFSETS", "latest")) \
         .load()
-    parsed = source.select(F.from_json(F.col("value").cast("string"), SCHEMA).alias("event")).select("event.*")
+    parsed = source.select(F.from_json(F.col("value").cast("string"), schema).alias("event")).select("event.*")
 
     def process_batch(batch_df, batch_id: int):
         records = [row.asDict(recursive=True) for row in batch_df.collect()]
