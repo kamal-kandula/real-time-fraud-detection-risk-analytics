@@ -1,0 +1,14 @@
+[
+  {
+    "transaction_id": "tx-001",
+    "amount": 18.5,
+    "transactions_last_hour": 1,
+    "country_match": true
+  },
+  {
+    "transaction_id": "tx-002",
+    "amount": 9800,
+    "transactions_last_hour": 14,
+    "country_match": false
+  }
+]
