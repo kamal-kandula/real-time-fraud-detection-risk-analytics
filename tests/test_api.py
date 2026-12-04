@@ -11,7 +11,7 @@ def test_health_endpoint():
 
 
 def test_analyze_endpoint_returns_domain_result():
-    response = client.post("/analyze", json={"records": [{"transaction_id":"tx-1","amount":4000,"transactions_last_hour":12,"country_match":false}]})
+    response = client.post("/analyze", json={"records": [{"transaction_id":"tx-1","amount":4000,"transactions_last_hour":12,"country_match":False}]})
     assert response.status_code == 200
     assert "result" in response.json()
 
