@@ -1,49 +1,36 @@
-# Real-Time Fraud Detection & Risk Analytics Platform
+# Transaction Fraud Risk Rules & Review API
 
-> Independent portfolio project · ML / Streaming
+A deterministic transaction-risk baseline that scores explicit transaction signals and returns reason codes for manual review.
 
-A transaction review pipeline that produces a risk score and reason codes from interpretable transaction signals.
+## Implemented
 
-## What is implemented
+- Validate unique transaction IDs and non-negative finite transaction amounts.
+- Score high/elevated amount, transaction velocity, and country mismatch signals.
+- Return bounded risk scores and explainable reason codes.
+- Expose the rule engine through FastAPI and test its HTTP contract.
 
-`src/real_time_fraud_detection_risk_analytics/core.py` contains the domain logic. The public functions are `validate_records` and `analyze`; their inputs are ordinary Python records so the logic can be tested without cloud credentials.
+The current implementation is a rule-based baseline. Kafka, PySpark streaming, trained scikit-learn models, PostgreSQL persistence, and Docker deployment are not implemented and are not claimed.
 
-The current baseline is a rule-based scoring model. It is useful for testing event contracts and review flows; it is not a trained fraud model and should not be used for live payment decisions.
-
-## Technology
-
-Python Kafka PySpark Scikit-learn PostgreSQL Docker
-
-## Run locally
-
-Python 3.10 or newer is required. From this directory:
+## Setup
 
 ```bash
 python -m venv .venv
-# macOS / Linux
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-python -m pytest -q
+python -m pip install -e ".[dev]"
+pytest -q
 ```
 
-If you want to run the HTTP service, start it with the module shown in `pyproject.toml` and the package API file. The interactive API schema is available at `/docs` when the service is running.
+## Run the API
 
-## Repository layout
+```bash
+uvicorn real_time_fraud_detection_risk_analytics.api:app --reload
+```
 
-- `src/` — application and domain code
-- `tests/` — deterministic tests using local inputs
-- `data/` or `examples/` — small example inputs where included
-- `docs/` — design, operations, and security notes
-- `.github/workflows/` — automated checks
+Open http://127.0.0.1:8000/docs.
 
-## Design notes
+## Risk-use limitations
 
-The domain logic is kept separate from cloud services and external providers. That makes the rules testable locally and leaves credentials, deployment topology, and managed-service choices in the infrastructure layer. Example records are synthetic. No production deployment, customer data, benchmark result, or cloud execution is claimed here.
-
-## Next engineering steps
-
-The next step is to connect the relevant managed service, add an integration test against that service, and record the runtime configuration used. Those steps should be completed before describing the project as deployed.
+Thresholds are illustrative and have not been calibrated on labeled fraud outcomes. A rule score is not a fraud probability. Do not block or approve live payments using this demo. Production use requires labeled data, false-positive/false-negative analysis, model governance, human escalation, monitoring, and regulatory review.
 
 ## License
 
